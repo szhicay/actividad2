@@ -1,0 +1,58 @@
+version: '3.9'  # Versión del formato de Docker Compose 
+
+services:  # Aquí se definen los servicios que formarán la aplicación
+
+  # =======================
+  # SERVICIO FRONTEND
+  # =======================
+  frontend:
+    image: szhicay/frontend:latest  # Imagen publicada en Docker Hub 
+    container_name: frontend          # Nombre fijo del contenedor
+    ports:
+      - "8080:80"                     # Expone el puerto 80 del contenedor (Nginx) en el 8080 del host
+    depends_on:
+      - backend                       # Espera a que el backend esté listo antes de iniciar
+    networks:
+      - appnet                        # Conecta este servicio a la red interna appnet
+
+  # =======================
+  # SERVICIO BACKEND
+  # =======================
+  backend:
+    image: szhicay/backend:latest   # Imagen publicada en Docker Hub (tu API Node.js)
+    container_name: backend           # Nombre del contenedor backend
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/testdb  # URI de conexión a la base de datos (usa el nombre del servicio "mongo")
+    ports:
+      - "3000:3000"                   # Expone el puerto 3000 del contenedor al 3000 del host
+    depends_on:
+      - mongo                         # Asegura que la base de datos Mongo esté activa antes de iniciar
+    networks:
+      - appnet                        # Conecta el backend a la misma red interna
+
+  # =======================
+  # SERVICIO MONGO
+  # =======================
+  mongo:
+    image: mongo:6                    # Usa la imagen oficial de MongoDB (versión 6)
+    container_name: mongo             # Nombre fijo del contenedor MongoDB
+    ports:
+      - "27017:27017"                 # Expone el puerto estándar de Mongo (para conectar desde el host si se desea)
+    volumes:
+      - mongo_data:/data/db           # Volumen persistente para guardar los datos de la base
+    networks:
+      - appnet                        # Conecta MongoDB a la red interna para que el backend pueda acceder
+
+# =======================
+# VOLUMENES
+# =======================
+volumes:
+  mongo_data:                         # Volumen nombrado para persistir datos de Mongo
+    # Docker guardará este volumen en el host fuera del ciclo de vida de los contenedores
+
+# =======================
+# REDES
+# =======================
+networks:
+  appnet:                             # Red interna compartida entre los servicios
+    driver: bridge                    # "bridge" crea una red privada para comunicación interna
